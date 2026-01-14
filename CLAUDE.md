@@ -15,7 +15,7 @@ pytest
 pytest tests/test_agent.py
 
 # Run a specific test
-pytest tests/test_agent.py::TestAgent::test_init_default_name
+pytest tests/test_agent.py::TestInvestmentAgent::test_chat_simple_response
 
 # Lint code
 ruff check src tests
@@ -26,23 +26,52 @@ ruff format src tests
 # Type check
 mypy src
 
-# Run the CLI
-fagent "your prompt here"
+# Run the CLI (default: Gemini)
+fagent "what is the price of AAPL?"
+fagent -p openai "analyze MSFT"   # use OpenAI
+fagent -i                          # interactive mode
+
+# Run the Streamlit web UI
+streamlit run src/fagent/web/app.py
+```
+
+## Environment Variables
+
+```bash
+GOOGLE_API_KEY=xxx   # For Gemini (default, recommended - cheapest)
+OPENAI_API_KEY=xxx   # For OpenAI
 ```
 
 ## Architecture
 
-This is an AI agent project using a src-layout Python package structure.
+Investment agent with LLM tool calling, Yahoo Finance data, and Streamlit UI.
 
-**Source Layout:**
-- `src/fagent/` - Main package code
-- `tests/` - Test files (mirror the src structure)
-
-**Core Components:**
-- `agent.py` - Base `Agent` class that manages conversation state and defines the agent interface. Subclass this and implement `_generate_response()` to create concrete agents.
-- `cli.py` - Command-line interface entry point (`fagent` command)
+```
+src/fagent/
+├── core/
+│   ├── agent.py       # InvestmentAgent - main agent with tool calling loop
+│   ├── llm/           # LLM provider abstraction
+│   │   ├── base.py    # LLMProvider interface
+│   │   ├── openai.py  # OpenAI implementation
+│   │   └── gemini.py  # Google Gemini implementation
+│   ├── memory/
+│   │   └── sqlite.py  # SQLiteMemory for conversation persistence
+│   └── tools/
+│       ├── base.py    # Tool interface
+│       └── registry.py # ToolRegistry for managing tools
+├── data/
+│   └── market/
+│       └── yahoo.py   # YahooFinanceProvider - stock data fetching
+├── tools/
+│   └── stock_analysis.py  # Stock tools: price, info, history, financials
+├── web/
+│   └── app.py         # Streamlit chat UI with provider selection
+└── cli.py             # CLI entry point with -p/--provider flag
+```
 
 **Key Patterns:**
-- Agents maintain a `messages` list for conversation history
-- The `run()` method handles the request/response cycle
-- Use `reset()` to clear conversation state between sessions
+- `InvestmentAgent` runs a tool-calling loop: sends messages to LLM, executes any tool calls, repeats until final response
+- Tools implement the `Tool` interface (name, description, parameters, execute)
+- `ToolRegistry` manages tool registration and execution
+- `LLMProvider` abstracts LLM interactions (Gemini default, OpenAI supported)
+- Gemini is default provider (10x cheaper than OpenAI)

@@ -1,6 +1,6 @@
-"""fagent - An AI agent project."""
+"""fagent - AI-powered investment agent."""
 
-from fagent.agent import Agent
+from fagent.core.agent import InvestmentAgent
 
 __version__ = "0.1.0"
-__all__ = ["Agent"]
+__all__ = ["InvestmentAgent"]
